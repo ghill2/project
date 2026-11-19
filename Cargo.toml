@@ -16,6 +16,9 @@ debug = true
 [dependencies]
 pyo3 = { version = "0.28", features = ["macros", "abi3-py311"] }
 anyhow = "1"
+strum = { version = "0.28", features = ["derive"] }
+num_enum = "0.7"
+variant_count = "1.2"
 
 [build-dependencies]
 pyo3-build-config = "0.28"
