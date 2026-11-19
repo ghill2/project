@@ -1,0 +1,4 @@
+max_width = 80 # stable
+reorder_imports = true # stable
+edition = "2024"
+style_edition = "2024" # stable

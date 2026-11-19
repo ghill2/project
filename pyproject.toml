@@ -1,0 +1,18 @@
+[project]
+name = "project"
+version = "0.1.0"
+description = "project"
+authors = [{ name = "ghill2" }]
+requires-python = ">=3.11"
+dependencies = []
+
+[build-system]
+requires = ["maturin>=1.0"]
+build-backend = "maturin"
+
+[tool.maturin]
+binding = "pyo3"
+module-name = "project.rust"
+
+[tool.pytest.ini_options]
+norecursedirs = [".git", "build", ".venv", "target"]

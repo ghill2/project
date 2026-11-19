@@ -1,0 +1,8 @@
+[toolchain]
+channel = "stable"
+components = [
+  "rustfmt",        # code formatting
+  "clippy",         # advanced linting
+  "rust-src",       # rust-analyzer navigates std library
+  "rust-analyzer"   # LSP binary is guaranteed to be present
+]

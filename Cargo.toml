@@ -1,0 +1,21 @@
+[package]
+name = "project"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.dev]
+opt-level = 1
+
+[profile.release]
+debug = true
+
+[dependencies]
+pyo3 = { version = "0.28", features = ["macros", "abi3-py311"] }
+anyhow = "1"
+
+[build-dependencies]
+pyo3-build-config = "0.28"
