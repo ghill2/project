@@ -1,0 +1,80 @@
+use std::cmp::Ord;
+use std::cmp::Ordering;
+use std::cmp::PartialOrd;
+use std::fmt;
+use std::str::FromStr;
+
+use pyo3::pyclass;
+
+use crate::impl_serde_as_str;
+use crate::model::letter_month::LetterMonth;
+
+#[pyclass(module = "project.rust", from_py_object, get_all)]
+#[derive(PartialEq, Eq, Hash, Clone, Copy)]
+pub struct ContractMonth {
+    pub year: u16,
+    pub letter_month: LetterMonth,
+}
+impl_serde_as_str!(ContractMonth);
+
+impl FromStr for ContractMonth {
+    type Err = anyhow::Error;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        if value.len() != 5 {
+            return Err(anyhow::anyhow!(
+                "Invalid format, expected 5 characters: {value}"
+            ));
+        }
+
+        let year = value[..4].parse::<u16>().map_err(|_| {
+            anyhow::anyhow!("Invalid year in contract month: {value}")
+        })?;
+
+        let ch = value.chars().nth(4).ok_or_else(|| {
+            anyhow::anyhow!("Missing letter month in contract month: {value}")
+        })?;
+
+        let letter_month = LetterMonth::try_from(ch)?;
+
+        Ok(Self { year, letter_month })
+    }
+}
+
+impl ContractMonth {
+    pub fn new(year: u16, letter_month: LetterMonth) -> Self {
+        Self { year, letter_month }
+    }
+}
+
+impl fmt::Display for ContractMonth {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}{}", self.year, self.letter_month)
+    }
+}
+
+impl fmt::Debug for ContractMonth {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}", self.to_string())
+    }
+}
+
+impl Ord for ContractMonth {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.year
+            .cmp(&other.year)
+            .then_with(|| self.letter_month.cmp(&other.letter_month))
+    }
+}
+
+impl PartialOrd for ContractMonth {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Default for ContractMonth {
+    fn default() -> Self {
+        Self::from_str("1970F").unwrap()
+    }
+}
