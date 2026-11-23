@@ -20,6 +20,10 @@ strum = { version = "0.28", features = ["derive"] }
 num_enum = "0.7"
 variant_count = "1.2"
 serde = { version = "1", features = ["derive"] }
+simd-csv = "0.13"
+chrono = { version = "0.4", default-features = false, features = ["std", "serde"] }
+derive_more = { version = "2", features = ["display"] }
+ahash = { version = "0.8", features = ["serde"] }
 
 [build-dependencies]
 pyo3-build-config = "0.28"

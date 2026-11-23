@@ -1,6 +1,7 @@
 use num_enum::IntoPrimitive;
 use num_enum::TryFromPrimitive;
 use pyo3::pyclass;
+use pyo3::pymethods;
 use serde::Deserialize;
 use serde::Serialize;
 use strum::AsRefStr;
@@ -147,13 +148,18 @@ pub enum InstrumentId {
     YR,
     ZFT,
     ZG,
-    ZIN,
     ZUC,
     ZUI,
     ZUW,
 }
 
+#[pymethods]
 impl InstrumentId {
+    pub fn as_str(&self) -> &str {
+        self.as_ref()
+    }
+
+    #[staticmethod]
     pub fn all() -> Vec<InstrumentId> {
         Self::iter().collect()
     }
