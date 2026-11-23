@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::fs::File;
 use std::path::PathBuf;
 use std::str::FromStr;
@@ -11,7 +12,9 @@ use serde::Serialize;
 use simd_csv::ZeroCopyByteRecord;
 use simd_csv::ZeroCopyReaderBuilder;
 
+use crate::model::cycle::RollCycle;
 use crate::model::instrument_id::InstrumentId;
+use crate::model::letter_month::LetterMonth;
 use crate::model::month::ContractMonth;
 use crate::model::valid_float::ValidFloat;
 
@@ -39,6 +42,22 @@ pub struct Price {
 pub struct Prices(pub PathBuf);
 
 impl Prices {
+    pub fn roll_cycle(
+        &self,
+        instrument_id: InstrumentId,
+        start_month: ContractMonth,
+        hold_cycle: BTreeSet<LetterMonth>,
+    ) -> anyhow::Result<RollCycle> {
+        let priced_months = self.months(instrument_id)?;
+        let held_months = priced_months
+            .into_iter()
+            .filter(|m| {
+                *m >= start_month && hold_cycle.contains(&m.letter_month)
+            })
+            .collect::<BTreeSet<_>>();
+        Ok(RollCycle(held_months))
+    }
+
     pub fn read(
         &self,
         instrument_id: InstrumentId,
