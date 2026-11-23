@@ -39,16 +39,16 @@ pub struct Price {
     pub volume: ValidFloat,
 }
 
-pub struct Prices(pub PathBuf);
+pub struct PriceData(pub PathBuf);
 
-impl Prices {
+impl PriceData {
     pub fn roll_cycle(
         &self,
         instrument_id: InstrumentId,
         start_month: ContractMonth,
         hold_cycle: BTreeSet<LetterMonth>,
     ) -> anyhow::Result<RollCycle> {
-        let priced_months = self.months(instrument_id)?;
+        let priced_months = self.priced_months(instrument_id)?;
         let held_months = priced_months
             .into_iter()
             .filter(|m| {
@@ -71,7 +71,7 @@ impl Prices {
         Ok(prices)
     }
 
-    pub fn months(
+    pub fn priced_months(
         &self,
         instrument_id: InstrumentId,
     ) -> anyhow::Result<AHashSet<ContractMonth>> {
@@ -163,12 +163,12 @@ impl PriceFile {
     }
 }
 
-fn parse_float(bytes: &[u8]) -> anyhow::Result<ValidFloat> {
+pub(crate) fn parse_float(bytes: &[u8]) -> anyhow::Result<ValidFloat> {
     let value: f64 = std::str::from_utf8(bytes)?.parse()?;
     Ok(ValidFloat::from(value))
 }
 
-fn parse_yyyymmdd(bytes: &[u8]) -> anyhow::Result<NaiveDate> {
+pub(crate) fn parse_yyyymmdd(bytes: &[u8]) -> anyhow::Result<NaiveDate> {
     let yyyymmdd: i64 = std::str::from_utf8(bytes)?.parse()?;
     let year = yyyymmdd / 10_000;
     let month = (yyyymmdd / 100) % 100;
