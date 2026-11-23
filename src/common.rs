@@ -1,3 +1,4 @@
+use chrono::{Datelike, Duration, NaiveDate, Weekday};
 use serde::Deserialize;
 
 // implements serde serialization and deserialization for a type that implements Display + FromStr
@@ -29,4 +30,18 @@ macro_rules! impl_serde_as_str {
             }
         }
     };
+}
+
+/// Returns all weekdays (Mon-Fri) between start and end dates (inclusive)
+pub fn weekdays(start: NaiveDate, end: NaiveDate) -> Vec<NaiveDate> {
+    let mut dates = Vec::new();
+    let mut current = start;
+    while current <= end {
+        match current.weekday() {
+            Weekday::Sat | Weekday::Sun => {}
+            _ => dates.push(current),
+        }
+        current += Duration::days(1);
+    }
+    dates
 }

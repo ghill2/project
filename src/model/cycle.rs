@@ -6,17 +6,11 @@ use crate::model::month::ContractMonth;
 pub struct RollCycle(pub BTreeSet<ContractMonth>);
 
 impl RollCycle {
-    fn next(
-        months: &BTreeSet<ContractMonth>,
-        current: &ContractMonth,
-    ) -> Option<ContractMonth> {
-        months.range(current..).nth(1).copied()
+    pub fn next(&self, current: &ContractMonth) -> Option<ContractMonth> {
+        self.0.range(current..).nth(1).copied()
     }
 
-    fn previous(
-        months: &BTreeSet<ContractMonth>,
-        current: &ContractMonth,
-    ) -> Option<ContractMonth> {
-        months.range(..current).next_back().copied()
+    pub fn previous(&self, current: &ContractMonth) -> Option<ContractMonth> {
+        self.0.range(..current).next_back().copied()
     }
 }

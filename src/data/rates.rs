@@ -12,9 +12,9 @@ use crate::data::prices::parse_yyyymmdd;
 use crate::model::currency::Currency;
 use crate::model::valid_float::ValidFloat;
 
-pub struct RatesData(pub PathBuf);
+pub struct RateData(pub PathBuf);
 
-impl RatesData {
+impl RateData {
     pub fn edge(&self) -> anyhow::Result<NaiveDate> {
         let mut edge = None;
         for currency in Currency::iter().filter(|c| *c != Currency::GBP) {
