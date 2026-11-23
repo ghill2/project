@@ -1,11 +1,17 @@
+use std::str::FromStr;
+
 use num_enum::IntoPrimitive;
 use num_enum::TryFromPrimitive;
+use pyo3::pyclass;
 use strum::AsRefStr;
 use strum::Display;
 use strum::EnumIter;
 use strum::EnumString;
 use variant_count::VariantCount;
 
+use crate::impl_serde_as_str;
+
+#[pyclass(module = "project.rust", from_py_object)]
 #[derive(
     Debug,
     Clone,
@@ -40,6 +46,8 @@ pub enum LetterMonth {
     X, // November
     Z, // December
 }
+
+impl_serde_as_str!(LetterMonth);
 
 impl LetterMonth {
     pub fn char(&self) -> char {
