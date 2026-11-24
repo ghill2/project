@@ -14,7 +14,7 @@ opt-level = 1
 debug = true
 
 [dependencies]
-pyo3 = { version = "0.28", features = ["macros", "abi3-py311"] }
+pyo3 = { version = "0.28", features = ["macros", "abi3-py311", "anyhow"] }
 anyhow = "1"
 strum = { version = "0.28", features = ["derive"] }
 num_enum = "0.7"
@@ -24,6 +24,9 @@ simd-csv = "0.13"
 chrono = { version = "0.4", default-features = false, features = ["std", "serde"] }
 derive_more = { version = "2", features = ["display"] }
 ahash = { version = "0.8", features = ["serde"] }
+arrow-array = "58"
+arrow-schema = "58"
+pyo3-arrow = "0.17"
 
 [build-dependencies]
 pyo3-build-config = "0.28"

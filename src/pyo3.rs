@@ -1,5 +1,13 @@
 use pyo3::prelude::*;
 
+use crate::{
+    data::aggregator::Aggregator,
+    model::{
+        cycle::RollCycle, instrument::Instrument, instrument_id::InstrumentId,
+        letter_month::LetterMonth,
+    },
+};
+
 #[pyfunction]
 fn version() -> &'static str {
     env!("CARGO_PKG_VERSION")
@@ -9,6 +17,9 @@ fn version() -> &'static str {
 #[pymodule]
 fn rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(version, m)?)?;
+    m.add_class::<Instrument>()?;
+    m.add_class::<InstrumentId>()?;
+    m.add_class::<Aggregator>()?;
     Ok(())
 }
 
