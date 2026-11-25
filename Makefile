@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: install build test lint format
+.PHONY: install build test lint format web
 
 install:
 	uv sync
@@ -15,3 +15,8 @@ lint:
 
 format:
 	cargo fmt && ruff format
+
+gui:
+	lsof -ti :8787 | xargs kill 2>/dev/null; \
+	uv run streamlit run web/main.py --server.port 8787 --server.headless true
+
