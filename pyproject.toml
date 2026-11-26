@@ -5,9 +5,17 @@ description = "project"
 authors = [{ name = "ghill2" }]
 requires-python = ">=3.11"
 dependencies = [
-    "pandas>=3.0,<4",
+    "pandas>=2.3,<3",
     "numpy>=2",
     "pyarrow>=18",
+    "requests>=2.32,<3",
+    "nicegui>=4.0.0",
+    "streamlit>=1.67.0",
+    "streamlit-lightweight-charts-v5>=0.2.0",
+    "plotly>=7.1.0",
+    "streamlit-lightweight-charts-pro>=0.3.0",
+    "quantstats>=0.0.86",
+    "pysystemtrade",
 ]
 
 [build-system]
@@ -20,3 +28,6 @@ module-name = "project.rust"
 
 [tool.pytest.ini_options]
 norecursedirs = [".git", "build", ".venv", "target"]
+
+[tool.uv.sources]
+pysystemtrade = { git = "https://github.com/robcarver17/pysystemtrade.git", rev = "bbf5cf823e16be1cca27493a94099eb8cf33f6e7" }
