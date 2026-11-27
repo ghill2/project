@@ -1,0 +1,2 @@
+Date,Open,High,Low,Settle,Volume,OpenInterest
+20020214,385.20,385.20,385.20,385.20,0,0

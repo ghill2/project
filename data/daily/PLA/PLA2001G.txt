@@ -1,0 +1,2 @@
+Date,Open,High,Low,Settle,Volume,OpenInterest
+20010108,810.0,810.0,810.0,810.0,0,0

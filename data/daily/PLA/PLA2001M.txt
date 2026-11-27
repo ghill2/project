@@ -1,0 +1,2 @@
+Date,Open,High,Low,Settle,Volume,OpenInterest
+20010405,553.0,553.0,553.0,553.0,0,0
