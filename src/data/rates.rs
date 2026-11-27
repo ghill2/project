@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::fs::File;
 use std::path::PathBuf;
 
-use ahash::AHashMap;
+
 use chrono::NaiveDate;
 use simd_csv::ZeroCopyReaderBuilder;
 use strum::IntoEnumIterator;
@@ -18,7 +18,7 @@ impl RateData {
     pub fn edge(&self) -> anyhow::Result<NaiveDate> {
         let mut edge = None;
         for currency in Currency::iter().filter(|c| *c != Currency::GBP) {
-            let last = self.rates(currency)?.keys().copied().max();
+            let last = self.rates(currency)?.keys().next_back().copied();
             edge = edge.max(last);
         }
         edge.ok_or_else(|| anyhow::anyhow!("no portara xrate data found"))
@@ -27,7 +27,7 @@ impl RateData {
     pub fn rates(
         &self,
         currency: Currency,
-    ) -> anyhow::Result<AHashMap<NaiveDate, ValidFloat>> {
+    ) -> anyhow::Result<BTreeMap<NaiveDate, ValidFloat>> {
         if currency == Currency::GBP {
             anyhow::bail!("no xrate for GBP");
         }
@@ -57,7 +57,7 @@ impl RateData {
 
         let usd_to_gbp = self.read("IGBPUSD")?;
 
-        let mut rates = AHashMap::new();
+        let mut rates = BTreeMap::new();
         for (date, quote_price) in quote_to_usd {
             let Some(&usd_price) = usd_to_gbp.get(&date) else {
                 continue;

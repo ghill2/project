@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use ahash::AHashMap;
@@ -49,7 +50,7 @@ pub struct AggregationEvent {
 #[derive(Clone)]
 pub struct Aggregator {
     instrument: Instrument,
-    rates: AHashMap<NaiveDate, ValidFloat>,
+    rates: BTreeMap<NaiveDate, ValidFloat>,
     prices: AHashMap<ContractMonth, AHashMap<NaiveDate, Price>>,
     roll_cycle: RollCycle,
     results: Vec<AggregationEvent>,
@@ -68,7 +69,7 @@ impl Aggregator {
         let price_data = PriceData(path);
 
         let rates = if instrument.quote_currency == Currency::GBP {
-            AHashMap::new()
+            BTreeMap::new()
         } else {
             rate_data.rates(instrument.quote_currency)?
         };
@@ -207,13 +208,11 @@ impl Aggregator {
         if self.instrument.quote_currency == Currency::GBP {
             return Ok(ValidFloat::ONE);
         }
-        match self.rates.get(date).copied() {
-            Some(rate) => Ok(rate),
-            None => match self.results.last() {
-                Some(last) => Ok(last.rate),
-                None => anyhow::bail!("no rate for {date}"),
-            },
-        }
+        self.rates
+            .range(..=date)
+            .next_back()
+            .map(|(_, rate)| *rate)
+            .ok_or_else(|| anyhow::anyhow!("no rate on or before {date}"))
     }
 
     fn expiry(&self, month: &ContractMonth) -> anyhow::Result<NaiveDate> {
