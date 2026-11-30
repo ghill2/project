@@ -120,16 +120,20 @@ impl Aggregator {
     }
 
     pub fn run(&mut self) -> anyhow::Result<Py<PyAny>> {
+        self.run_events()?.into_dataframe()
+    }
+}
+
+impl Aggregator {
+    pub fn run_events(&mut self) -> anyhow::Result<Vec<AggregationEvent>> {
         for date in std::mem::take(&mut self.dates) {
             if let Some(event) = self.aggregate(date)? {
                 self.results.push(event);
             }
         }
-        self.results.drain(..).collect::<Vec<_>>().into_dataframe()
+        Ok(std::mem::take(&mut self.results))
     }
-}
 
-impl Aggregator {
     fn aggregate(
         &mut self,
         date: NaiveDate,
