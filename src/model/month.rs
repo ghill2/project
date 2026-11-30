@@ -41,6 +41,13 @@ impl FromStr for ContractMonth {
     }
 }
 
+impl From<&str> for ContractMonth {
+    /// panics on an invalid month, for literals like "2012X"
+    fn from(value: &str) -> Self {
+        Self::from_str(value).expect("valid contract month")
+    }
+}
+
 impl ContractMonth {
     pub fn new(year: u16, letter_month: LetterMonth) -> Self {
         Self { year, letter_month }
@@ -76,5 +83,20 @@ impl PartialOrd for ContractMonth {
 impl Default for ContractMonth {
     fn default() -> Self {
         Self::from_str("1970F").unwrap()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::ContractMonth;
+
+    #[test]
+    fn str_literals_into_contract_months() {
+        let months: BTreeSet<ContractMonth> =
+            BTreeSet::from(["2012X".into(), "2027J".into()]);
+        assert!(months.contains(&"2012X".into()));
+        assert!(!months.contains(&"2011Z".into()));
     }
 }

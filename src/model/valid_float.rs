@@ -84,6 +84,76 @@ impl From<f64> for ValidFloat {
     }
 }
 
+impl From<ValidFloat> for f64 {
+    fn from(value: ValidFloat) -> Self {
+        value.0
+    }
+}
+
+impl Add for ValidFloat {
+    type Output = Self;
+
+    fn add(self, rhs: Self) -> Self {
+        Self::new(self.0 + rhs.0)
+    }
+}
+
+impl Sub for ValidFloat {
+    type Output = Self;
+
+    fn sub(self, rhs: Self) -> Self {
+        Self::new(self.0 - rhs.0)
+    }
+}
+
+impl Mul for ValidFloat {
+    type Output = Self;
+
+    fn mul(self, rhs: Self) -> Self {
+        Self::new(self.0 * rhs.0)
+    }
+}
+
+impl Div for ValidFloat {
+    type Output = Self;
+
+    fn div(self, rhs: Self) -> Self {
+        Self::new(self.0 / rhs.0)
+    }
+}
+
+impl AddAssign for ValidFloat {
+    fn add_assign(&mut self, rhs: Self) {
+        *self = *self + rhs;
+    }
+}
+
+impl SubAssign for ValidFloat {
+    fn sub_assign(&mut self, rhs: Self) {
+        *self = *self - rhs;
+    }
+}
+
+impl Neg for ValidFloat {
+    type Output = Self;
+
+    fn neg(self) -> Self {
+        Self::new(-self.0)
+    }
+}
+
+impl Sum for ValidFloat {
+    fn sum<I: Iterator<Item = Self>>(iter: I) -> Self {
+        Self::new(iter.map(|value| value.0).sum())
+    }
+}
+
+impl<'a> Sum<&'a Self> for ValidFloat {
+    fn sum<I: Iterator<Item = &'a Self>>(iter: I) -> Self {
+        Self::new(iter.map(|value| value.0).sum())
+    }
+}
+
 impl PartialEq for ValidFloat {
     fn eq(&self, other: &Self) -> bool {
         self.0 == other.0
@@ -101,5 +171,18 @@ impl PartialOrd for ValidFloat {
 impl Ord for ValidFloat {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         self.0.partial_cmp(other).unwrap()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ValidFloat;
+
+    #[test]
+    fn f64_literals_into_valid_floats() {
+        let settle: ValidFloat = 19.8.into();
+        assert_eq!(settle, 19.8.into());
+        let raw: f64 = settle.into();
+        assert_eq!(raw, 19.8);
     }
 }
