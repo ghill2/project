@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use chrono::{Datelike, Duration, NaiveDate, Weekday};
 use serde::Deserialize;
 
@@ -44,4 +46,17 @@ pub fn weekdays(start: NaiveDate, end: NaiveDate) -> Vec<NaiveDate> {
         current += Duration::days(1);
     }
     dates
+}
+
+pub fn data_dir() -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("data")
+        .join("daily");
+
+    assert!(
+        dir.is_dir(),
+        "dataset directory not found at {}",
+        dir.display()
+    );
+    dir
 }
