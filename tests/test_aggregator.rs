@@ -13,8 +13,7 @@ fn roll_emits_held_before_and_forward_after() -> anyhow::Result<()> {
         data.display()
     );
 
-    let instrument =
-        Instrument::get(InstrumentId::FVS).expect("FVS in the table");
+    let instrument = Instrument::get(InstrumentId::FVS)?;
     let mut aggregator = Aggregator::load(instrument, data)?;
     let events = aggregator.run_events()?;
 

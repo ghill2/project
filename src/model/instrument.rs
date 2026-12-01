@@ -29,8 +29,11 @@ pub struct Instrument {
 #[pymethods]
 impl Instrument {
     #[staticmethod]
-    pub fn get(id: InstrumentId) -> Option<Instrument> {
-        Some(INSTRUMENTS.get(&id).cloned().unwrap())
+    pub fn get(id: InstrumentId) -> anyhow::Result<Instrument> {
+        INSTRUMENTS
+            .get(&id)
+            .cloned()
+            .ok_or_else(|| anyhow::anyhow!("no instrument for {id}"))
     }
 
     #[staticmethod]
