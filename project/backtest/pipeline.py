@@ -41,30 +41,38 @@ def run_pipeline(
     
     instrument_dfs: dict[str, pd.DataFrame] = {}
     
+    # process the aggregators for every instrument
     for iid in iids:
-        print(f"calculating {iid}")
-        
+        print(f"processing {type(Aggregator).__name__} {iid}...")
         instrument = Instrument.get(iid)
         aggregator = Aggregator(instrument, data_path)
-        
         df: pd.DataFrame = aggregator.run()
+        instrument_dfs[iid.as_str()] = df
+    
+    # calculate the forecast for every instrument
+    for iid in iids:    
+        print(f"forecasting {iid}...")
+        instrument = Instrument.get(iid)
+        df = instrument_dfs[iid.as_str()]
         df["multiplier"] = instrument.multiplier
         df["commission"] = instrument.commission
         df["forecast"] = ForecastEngine.calculate(forecast, df)
-        instrument_dfs[iid.as_str()] = df
     
+    # calculate and apply the forecast scalar to normalise forecasts
     # Rob Carver method: center the forecasts to an absolute value of 10 and cap outliers -+ 20
     forecasts_matrix = pd.DataFrame(
         {iid.as_str(): instrument_dfs[iid.as_str()]["forecast"] for iid in iids}
     ).dropna(how="all")
     scalar: pd.Series = forecast_scalar(forecasts_matrix)
-    
-    
     for iid in iids:
-        instrument = Instrument.get(iid)
         df: pd.DataFrame = instrument_dfs[iid.as_str()]
         # apply the forecast scalar to the forecasts
         df["forecast"] = (df["forecast"] * scalar).clip(-20.0, 20.0)
+    
+    # calculate the position size of every instrument based on the instrument's volatility
+    for iid in iids:
+        instrument = Instrument.get(iid)
+        df: pd.DataFrame = instrument_dfs[iid.as_str()]
         
         # calculate the position size
         df["strategy_position"] = PositionEngine.calculate(sizer, df)
@@ -85,6 +93,7 @@ def run_pipeline(
     ).dropna(how="all")
     portfolio_weights: pd.DataFrame = PortfolioEngine.calculate(portfolio, strategy_pnl_matrix)
     
+    # calculate the target position of all instruments
     for iid in iids:
         instrument = Instrument.get(iid)
         df: pd.DataFrame = instrument_dfs[iid.as_str()]
@@ -99,6 +108,11 @@ def run_pipeline(
         
         # round to whole contracts
         df["position"] = df["target_position"].round()
+    
+    # calculate accounting per instrument
+    for iid in iids:    
+        instrument = Instrument.get(iid)
+        df: pd.DataFrame = instrument_dfs[iid.as_str()]
         
         df["trades"] = _calculate_trades(
             df["held_month"],
@@ -158,7 +172,6 @@ def run_pipeline(
     with open(write / "stats.json", "w") as f:
         json.dump(stats, f, indent=4, default=str)
     return stats
-
 
 def _calculate_trades(
     month: pd.Series,
