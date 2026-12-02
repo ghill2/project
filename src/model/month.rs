@@ -5,17 +5,34 @@ use std::fmt;
 use std::str::FromStr;
 
 use pyo3::pyclass;
+use pyo3::pymethods;
 
 use crate::impl_serde_as_str;
 use crate::model::letter_month::LetterMonth;
 
-#[pyclass(module = "project.rust", from_py_object, get_all)]
+#[pyclass(
+    module = "project.rust",
+    from_py_object,
+    get_all,
+    frozen,
+    eq,
+    hash,
+    str
+)]
 #[derive(PartialEq, Eq, Hash, Clone, Copy)]
 pub struct ContractMonth {
     pub year: u16,
     pub letter_month: LetterMonth,
 }
 impl_serde_as_str!(ContractMonth);
+
+#[pymethods]
+impl ContractMonth {
+    #[new]
+    pub fn new(value: &str) -> anyhow::Result<Self> {
+        Ok(Self::from_str(value)?)
+    }
+}
 
 impl FromStr for ContractMonth {
     type Err = anyhow::Error;
@@ -42,15 +59,8 @@ impl FromStr for ContractMonth {
 }
 
 impl From<&str> for ContractMonth {
-    /// panics on an invalid month, for literals like "2012X"
     fn from(value: &str) -> Self {
         Self::from_str(value).expect("valid contract month")
-    }
-}
-
-impl ContractMonth {
-    pub fn new(year: u16, letter_month: LetterMonth) -> Self {
-        Self { year, letter_month }
     }
 }
 

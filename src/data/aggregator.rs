@@ -51,7 +51,7 @@ pub struct AggregationEvent {
 pub struct Aggregator {
     instrument: Instrument,
     rates: BTreeMap<NaiveDate, ValidFloat>,
-    prices: AHashMap<ContractMonth, AHashMap<NaiveDate, Price>>,
+    prices: BTreeMap<ContractMonth, BTreeMap<NaiveDate, Price>>,
     roll_cycle: RollCycle,
     results: Vec<AggregationEvent>,
     dates: Vec<NaiveDate>,
@@ -65,8 +65,8 @@ impl Aggregator {
 
     #[new]
     pub fn load(instrument: Instrument, path: PathBuf) -> anyhow::Result<Self> {
-        let rate_data = RateData(path.clone());
-        let price_data = PriceData(path);
+        let rate_data = RateData::new(path.clone());
+        let price_data = PriceData::new(path);
 
         let rates = if instrument.quote_currency == Currency::GBP {
             BTreeMap::new()
@@ -220,7 +220,7 @@ impl Aggregator {
     }
 
     fn expiry(&self, month: &ContractMonth) -> anyhow::Result<NaiveDate> {
-        self.month_prices(month)?
+        self.prices_for_month(month)?
             .keys()
             .max()
             .copied()
@@ -231,10 +231,10 @@ impl Aggregator {
         self.prices.get(month).and_then(|m| m.get(date))
     }
 
-    fn month_prices(
+    fn prices_for_month(
         &self,
         month: &ContractMonth,
-    ) -> anyhow::Result<&AHashMap<NaiveDate, Price>> {
+    ) -> anyhow::Result<&BTreeMap<NaiveDate, Price>> {
         self.prices
             .get(month)
             .ok_or_else(|| anyhow::anyhow!("no prices for {month}"))

@@ -11,7 +11,7 @@ use project::model::letter_month::LetterMonth;
 #[test]
 fn test_price_data() -> anyhow::Result<()> {
     let instrument = Instrument::get(InstrumentId::FVS)?;
-    let price_data = PriceData(data_dir());
+    let price_data = PriceData::new(data_dir());
 
     let date = NaiveDate::from_ymd_opt(2026, 9, 30).unwrap();
     let prices = price_data.read(InstrumentId::FVS)?;

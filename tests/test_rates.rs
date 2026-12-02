@@ -20,7 +20,7 @@ fn test_rate_conversions_to_unified_format() -> anyhow::Result<()> {
     );
 
     let date = NaiveDate::from_ymd_opt(2026, 9, 30).unwrap();
-    let rate_data = RateData(data);
+    let rate_data = RateData::new(data);
 
     // GBP is the base currency, there is no rate for it
     assert!(rate_data.rates(Currency::GBP).is_err());

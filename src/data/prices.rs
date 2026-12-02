@@ -1,4 +1,6 @@
+use std::collections::BTreeMap;
 use std::collections::BTreeSet;
+use std::collections::HashSet;
 use std::fs::File;
 use std::path::PathBuf;
 use std::str::FromStr;
@@ -7,11 +9,16 @@ use ahash::AHashMap;
 use ahash::AHashSet;
 use chrono::NaiveDate;
 use derive_more::Display;
+use pyo3::Py;
+use pyo3::PyAny;
+use pyo3::pyclass;
+use pyo3::pymethods;
 use serde::Deserialize;
 use serde::Serialize;
 use simd_csv::ZeroCopyByteRecord;
 use simd_csv::ZeroCopyReaderBuilder;
 
+use crate::data::arrow::IntoPandasDataFrame;
 use crate::model::cycle::RollCycle;
 use crate::model::instrument_id::InstrumentId;
 use crate::model::letter_month::LetterMonth;
@@ -39,42 +46,34 @@ pub struct Price {
     pub volume: ValidFloat,
 }
 
-pub struct PriceData(pub PathBuf);
+#[pyclass(module = "project.rust")]
+pub struct PriceData(PathBuf);
 
+#[pymethods]
 impl PriceData {
-    pub fn roll_cycle(
-        &self,
-        instrument_id: InstrumentId,
-        start_month: ContractMonth,
-        hold_cycle: BTreeSet<LetterMonth>,
-    ) -> anyhow::Result<RollCycle> {
-        let priced_months = self.priced_months(instrument_id)?;
-        let held_months = priced_months
-            .into_iter()
-            .filter(|m| {
-                *m >= start_month && hold_cycle.contains(&m.letter_month)
-            })
-            .collect::<BTreeSet<_>>();
-        Ok(RollCycle(held_months))
+    #[new]
+    pub fn new(path: PathBuf) -> Self {
+        Self(path)
     }
 
-    pub fn read(
+    #[pyo3(name = "read")]
+    pub fn read_frame(
         &self,
         instrument_id: InstrumentId,
-    ) -> anyhow::Result<AHashMap<ContractMonth, AHashMap<NaiveDate, Price>>>
-    {
-        let files = self.files(instrument_id)?;
-        let mut prices = AHashMap::new();
-        for file in files {
-            prices.insert(file.month, file.read()?);
-        }
-        Ok(prices)
+    ) -> anyhow::Result<Py<PyAny>> {
+        let mut rows: Vec<Price> = self
+            .read(instrument_id)?
+            .values()
+            .flat_map(|month| month.values().copied())
+            .collect();
+        rows.sort();
+        Ok(rows.into_dataframe()?)
     }
 
     pub fn priced_months(
         &self,
         instrument_id: InstrumentId,
-    ) -> anyhow::Result<AHashSet<ContractMonth>> {
+    ) -> anyhow::Result<BTreeSet<ContractMonth>> {
         Ok(self
             .files(instrument_id)?
             .into_iter()
@@ -85,7 +84,7 @@ impl PriceData {
     pub fn files(
         &self,
         instrument_id: InstrumentId,
-    ) -> anyhow::Result<AHashSet<PriceFile>> {
+    ) -> anyhow::Result<BTreeSet<PriceFile>> {
         let dir = self.0.join(instrument_id.as_str());
         if !dir.is_dir() {
             anyhow::bail!(
@@ -93,7 +92,7 @@ impl PriceData {
                 dir.display()
             );
         }
-        let mut files = AHashSet::new();
+        let mut files = BTreeSet::new();
         for entry in std::fs::read_dir(&dir)? {
             let path = entry?.path();
             let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
@@ -125,21 +124,64 @@ impl PriceData {
         }
         Ok(files)
     }
+
+    pub fn roll_cycle(
+        &self,
+        instrument_id: InstrumentId,
+        start_month: ContractMonth,
+        hold_cycle: BTreeSet<LetterMonth>,
+    ) -> anyhow::Result<RollCycle> {
+        let priced_months = self.priced_months(instrument_id)?;
+        let held_months = priced_months
+            .into_iter()
+            .filter(|m| {
+                *m >= start_month && hold_cycle.contains(&m.letter_month)
+            })
+            .collect::<BTreeSet<_>>();
+        Ok(RollCycle(held_months))
+    }
 }
 
-#[derive(Clone, PartialEq, Eq, Hash)]
+impl PriceData {
+    pub fn read(
+        &self,
+        instrument_id: InstrumentId,
+    ) -> anyhow::Result<BTreeMap<ContractMonth, BTreeMap<NaiveDate, Price>>>
+    {
+        let files = self.files(instrument_id)?;
+        let mut prices = BTreeMap::new();
+        for file in files {
+            prices.insert(file.month, file.read()?);
+        }
+        Ok(prices)
+    }
+}
+
+#[pyclass(module = "project.rust", frozen, eq, hash, get_all, str)]
+#[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Display)]
+#[display("PriceFile({instrument_id} {month} {})", path.display())]
 pub struct PriceFile {
     instrument_id: InstrumentId,
     month: ContractMonth,
     path: PathBuf,
 }
 
+#[pymethods]
 impl PriceFile {
-    pub fn read(&self) -> anyhow::Result<AHashMap<NaiveDate, Price>> {
+    #[pyo3(name = "read")]
+    pub fn read_frame(&self) -> anyhow::Result<Py<PyAny>> {
+        let mut rows: Vec<Price> = self.read()?.into_values().collect();
+        rows.sort();
+        Ok(rows.into_dataframe()?)
+    }
+}
+
+impl PriceFile {
+    pub fn read(&self) -> anyhow::Result<BTreeMap<NaiveDate, Price>> {
         let mut reader = ZeroCopyReaderBuilder::new()
             .has_headers(true)
             .from_reader(File::open(&self.path)?);
-        let mut prices = AHashMap::new();
+        let mut prices = BTreeMap::new();
         while let Some(row) = reader.read_byte_record()? {
             let date = parse_yyyymmdd(row.get(0).unwrap())?;
             let price = Price {

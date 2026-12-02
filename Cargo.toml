@@ -14,7 +14,7 @@ opt-level = 1
 debug = true
 
 [dependencies]
-pyo3 = { version = "0.28", features = ["macros", "abi3-py311", "anyhow"] }
+pyo3 = { version = "0.28", features = ["macros", "abi3-py311", "anyhow", "chrono"] }
 anyhow = "1"
 strum = { version = "0.28", features = ["derive"] }
 num_enum = "0.7"

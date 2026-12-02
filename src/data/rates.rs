@@ -2,19 +2,35 @@ use std::collections::BTreeMap;
 use std::fs::File;
 use std::path::PathBuf;
 
-
 use chrono::NaiveDate;
+use pyo3::Py;
+use pyo3::PyAny;
+use pyo3::pyclass;
+use pyo3::pymethods;
 use simd_csv::ZeroCopyReaderBuilder;
 use strum::IntoEnumIterator;
 
+use crate::data::arrow::IntoPandasDataFrame;
 use crate::data::prices::parse_float;
 use crate::data::prices::parse_yyyymmdd;
 use crate::model::currency::Currency;
 use crate::model::valid_float::ValidFloat;
 
-pub struct RateData(pub PathBuf);
+#[pyclass(module = "project.rust")]
+pub struct RateData(PathBuf);
 
+#[pymethods]
 impl RateData {
+    #[new]
+    pub fn new(path: PathBuf) -> Self {
+        Self(path)
+    }
+
+    #[pyo3(name = "rates")]
+    pub fn rates_frame(&self, currency: Currency) -> anyhow::Result<Py<PyAny>> {
+        Ok(self.rates(currency)?.into_dataframe()?)
+    }
+
     pub fn edge(&self) -> anyhow::Result<NaiveDate> {
         let mut edge = None;
         for currency in Currency::iter().filter(|c| *c != Currency::GBP) {
@@ -23,7 +39,9 @@ impl RateData {
         }
         edge.ok_or_else(|| anyhow::anyhow!("no portara xrate data found"))
     }
+}
 
+impl RateData {
     pub fn rates(
         &self,
         currency: Currency,
