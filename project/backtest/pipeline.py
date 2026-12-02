@@ -4,15 +4,17 @@ import pandas as pd
 from typing import Any
 from pathlib import Path
 
-from project.strategy.forecast import ForecastEngine
+
 from project.strategy.forecast import Forecast
+from project.strategy.forecast import calculate_forecast
 from project.strategy.position import PositionEngine
 from project.strategy.position import PositionSizer
 from project.strategy.portfolio import PortfolioEngine
 from project.strategy.portfolio import Portfolio
 from project.strategy.stats import portfolio_stats
+from project.strategy.forecast import apply_forecast_scalar
 
-from sysquant.estimators.forecast_scalar import forecast_scalar
+
 from syscore.dateutils import ROOT_BDAYS_INYEAR
 
 from project.rust import Instrument
@@ -39,7 +41,7 @@ def run_pipeline(
     assert isinstance(capital, float)
     assert vol_target >= 0.0 and vol_target <= 1.0
     
-    instrument_dfs: dict[str, pd.DataFrame] = {}
+    dfs: dict[str, pd.DataFrame] = {}
     
     # process the aggregators for every instrument
     for iid in iids:
@@ -47,32 +49,27 @@ def run_pipeline(
         instrument = Instrument.get(iid)
         aggregator = Aggregator(instrument, data_path)
         df: pd.DataFrame = aggregator.run()
-        instrument_dfs[iid.as_str()] = df
+        df["multiplier"] = instrument.multiplier
+        df["commission"] = instrument.commission
+        dfs[iid.as_str()] = df
     
     # calculate the forecast for every instrument
+    forecasts: dict[InstrumentId, pd.Series] = {}
     for iid in iids:    
         print(f"forecasting {iid}...")
         instrument = Instrument.get(iid)
-        df = instrument_dfs[iid.as_str()]
-        df["multiplier"] = instrument.multiplier
-        df["commission"] = instrument.commission
-        df["forecast"] = ForecastEngine.calculate(forecast, df)
+        df: pd.DataFrame = dfs[iid.as_str()]
+        forecasts[iid] = calculate_forecast(forecast, df)
     
-    # calculate and apply the forecast scalar to normalise forecasts
-    # Rob Carver method: center the forecasts to an absolute value of 10 and cap outliers -+ 20
-    forecasts_matrix = pd.DataFrame(
-        {iid.as_str(): instrument_dfs[iid.as_str()]["forecast"] for iid in iids}
-    ).dropna(how="all")
-    scalar: pd.Series = forecast_scalar(forecasts_matrix)
-    for iid in iids:
-        df: pd.DataFrame = instrument_dfs[iid.as_str()]
-        # apply the forecast scalar to the forecasts
-        df["forecast"] = (df["forecast"] * scalar).clip(-20.0, 20.0)
+    # apply the forecast scalar
+    forecasts = apply_forecast_scalar(forecasts)
+    for iid, series in forecasts.items():
+        dfs[iid.as_str()]["forecast"] = series
     
     # calculate the position size of every instrument based on the instrument's volatility
     for iid in iids:
         instrument = Instrument.get(iid)
-        df: pd.DataFrame = instrument_dfs[iid.as_str()]
+        df: pd.DataFrame = dfs[iid.as_str()]
         
         # calculate the position size
         df["strategy_position"] = PositionEngine.calculate(sizer, df)
@@ -89,14 +86,14 @@ def run_pipeline(
     
     # construct the portfolio weighting
     strategy_pnl_matrix = pd.DataFrame(
-        {iid.as_str(): instrument_dfs[iid.as_str()]["strategy_pnl"] for iid in iids}
+        {iid.as_str(): dfs[iid.as_str()]["strategy_pnl"] for iid in iids}
     ).dropna(how="all")
     portfolio_weights: pd.DataFrame = PortfolioEngine.calculate(portfolio, strategy_pnl_matrix)
     
     # calculate the target position of all instruments
     for iid in iids:
         instrument = Instrument.get(iid)
-        df: pd.DataFrame = instrument_dfs[iid.as_str()]
+        df: pd.DataFrame = dfs[iid.as_str()]
         
         df["portfolio_weight"] = portfolio_weights[iid.as_str()].reindex(df.index)
         
@@ -112,7 +109,7 @@ def run_pipeline(
     # calculate accounting per instrument
     for iid in iids:    
         instrument = Instrument.get(iid)
-        df: pd.DataFrame = instrument_dfs[iid.as_str()]
+        df: pd.DataFrame = dfs[iid.as_str()]
         
         df["trades"] = _calculate_trades(
             df["held_month"],
@@ -132,13 +129,13 @@ def run_pipeline(
     
     # construct the portfolio dataframe
     instrument_pnl_matrix = pd.DataFrame(
-        {iid.as_str(): instrument_dfs[iid.as_str()]["instrument_pnl"] for iid in iids}
+        {iid.as_str(): dfs[iid.as_str()]["instrument_pnl"] for iid in iids}
     ).dropna(how="all")
     costs_matrix = pd.DataFrame(
-        {iid.as_str(): instrument_dfs[iid.as_str()]["costs"] for iid in iids}
+        {iid.as_str(): dfs[iid.as_str()]["costs"] for iid in iids}
     ).dropna(how="all")
     turnover_matrix = pd.DataFrame(
-        {iid.as_str(): instrument_dfs[iid.as_str()]["turnover"] for iid in iids}
+        {iid.as_str(): dfs[iid.as_str()]["turnover"] for iid in iids}
     ).dropna(how="all")
     
     portfolio = df = pd.DataFrame()
@@ -163,7 +160,7 @@ def run_pipeline(
     # write the data for the run
     write.mkdir(parents=True, exist_ok=True)
     events = pd.concat(
-        [df.reset_index() for df in instrument_dfs.values()],
+        [df.reset_index() for df in dfs.values()],
         ignore_index=True,
     )
     events.to_parquet(write / "events.parquet")
