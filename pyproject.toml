@@ -27,7 +27,13 @@ binding = "pyo3"
 module-name = "project.rust"
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 norecursedirs = [".git", "build", ".venv", "target"]
 
 [tool.uv.sources]
 pysystemtrade = { git = "https://github.com/robcarver17/pysystemtrade.git", rev = "bbf5cf823e16be1cca27493a94099eb8cf33f6e7" }
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

@@ -9,7 +9,6 @@ use strum::AsRefStr;
 use strum::Display;
 use strum::EnumIter;
 use strum::EnumString;
-use strum::IntoEnumIterator;
 use variant_count::VariantCount;
 
 use crate::impl_serde_as_str;

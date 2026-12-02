@@ -1,8 +1,3 @@
-PV -> HK with minimum start_month
-PZ -> HMQX with minimum start_month
-SW -> HMUZ with start_month = 1999H
-LHA -> GJMQVZ with minimum start_month
-
 # project
 
 rust backed python package, built with maturin.
@@ -18,3 +13,22 @@ rebuild the extension after changing rust code
 tests
 
     make test
+
+from pathlib import Path
+from project.strategy.forecast import Momentum
+from project.strategy.position import VolatilitySizer
+from project.strategy.portfolio import EqualWeighted
+from project.backtest.pipeline import run_pipeline
+from project.globals import data_path
+from project.rust import InstrumentId
+
+
+if __name__ == "__main__":
+    run_pipeline(
+        data_path=data_path(),
+        iids=set(InstrumentId.all()),
+        forecast=Momentum(),
+        sizer=VolatilitySizer(),
+        portfolio=EqualWeighted(),
+        write=Path("/Users/g1/Desktop/advisor"),
+    )

@@ -37,5 +37,3 @@ class PortfolioEngine:
         assert results.columns.equals(pnl.columns)
         assert results.shape == pnl.shape
         return results
-        
-        

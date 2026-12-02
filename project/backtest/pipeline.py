@@ -55,7 +55,7 @@ def run_pipeline(
     
     # calculate the forecast for every instrument
     forecasts: dict[InstrumentId, pd.Series] = {}
-    for iid in iids:    
+    for iid in iids:
         print(f"forecasting {iid}...")
         instrument = Instrument.get(iid)
         df: pd.DataFrame = dfs[iid.as_str()]
@@ -80,7 +80,6 @@ def run_pipeline(
             df["strategy_position"],
             df["adjusted_settle"],
             df["rate"],
-            0.0,
             instrument.multiplier,
         )
     
@@ -107,7 +106,7 @@ def run_pipeline(
         df["position"] = df["target_position"].round()
     
     # calculate accounting per instrument
-    for iid in iids:    
+    for iid in iids:
         instrument = Instrument.get(iid)
         df: pd.DataFrame = dfs[iid.as_str()]
         
@@ -120,10 +119,9 @@ def run_pipeline(
             df["held_month"],
             df["position"],
             df["adjusted_settle"],
-            df["rate"],
-            instrument.commission,
+            df["rate"],            
             instrument.multiplier,
-        )
+        ) - df["costs"]
         
         df["turnover"] = df["trades"] * df["settle"] * df["multiplier"] * df["rate"]
     
@@ -187,26 +185,17 @@ def _calculate_pnl(
     position: pd.Series,
     adjusted_settle: pd.Series,
     rates: pd.Series,
-    commission: float,
     multiplier: float,
 ) -> pd.Series:
     assert isinstance(month, pd.Series)
     assert isinstance(position, pd.Series)
     assert isinstance(adjusted_settle, pd.Series)
     assert isinstance(rates, pd.Series)
-    assert isinstance(commission, float)
     assert isinstance(multiplier, float)
-    assert commission >= 0.0
-    assert multiplier >= 0.0
-    
-    pnl: pd.Series = (
+    assert multiplier >= 0.0    
+    return (
         position.shift(1)
         * adjusted_settle.diff()
         * multiplier
         * rates
-    )
-    
-    if commission > 0.0:
-        pnl -= commission * _calculate_trades(month, position) * rates
-
-    return pnl
+    )    

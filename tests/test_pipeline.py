@@ -46,26 +46,13 @@ def test_calculate_pnl():
     adjusted_settle = pd.Series([100.0, 100.0, 101.0, 102.0, 102.0])
     rates = pd.Series([1.5] * 5)
 
-    pnl: pd.Series = _calculate_pnl(month, position, adjusted_settle, rates, 0.0, 10.0)
+    pnl: pd.Series = _calculate_pnl(month, position, adjusted_settle, rates, 10.0)
 
     # yesterdays position earns todays move
     assert_series_equal(
         pnl,
         pd.Series([float("nan"), 0.0, 30.0, 30.0, 0.0]),
     )
-
-    month = pd.Series(["2024H", "2024H", "2024H", "2024J", "2024J"])
-    position = pd.Series([0.0, 2.0, 2.0, 2.0, 2.0])
-    adjusted_settle = pd.Series([100.0, 100.0, 101.0, 101.0, 103.0])
-
-    pnl: pd.Series = _calculate_pnl(month, position, adjusted_settle, rates, 2.0, 10.0)
-
-    # a roll pays to close and reopen
-    assert_series_equal(
-        pnl,
-        pd.Series([float("nan"), -6.0, 30.0, -12.0, 60.0]),
-    )
-
 
 def test_pipeline_golden():
     """
@@ -94,3 +81,6 @@ def test_pipeline_golden():
     assert sums["CLA"] == 7_009_489.0
     assert sums["FVS"] == -29_578_688.0
     assert events["position"].sum() == -10_876_321.0
+    
+    
+test_pipeline_golden()
