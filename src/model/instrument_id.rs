@@ -11,7 +11,7 @@ use strum::EnumString;
 use strum::IntoEnumIterator;
 use variant_count::VariantCount;
 
-#[pyclass(module = "project.rust", from_py_object)]
+#[pyclass(module = "project.rust", from_py_object, str)]
 #[derive(
     Clone,
     Copy,

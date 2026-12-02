@@ -23,18 +23,18 @@ fn test_rate_conversions_to_unified_format() -> anyhow::Result<()> {
     let rate_data = RateData::new(data);
 
     // GBP is the base currency, there is no rate for it
-    assert!(rate_data.rates(Currency::GBP).is_err());
+    assert!(rate_data.read(Currency::GBP).is_err());
 
     // USD inverts IGBPUSD: one GBP = 1.3264 USD
-    let usd = rate_data.rates(Currency::USD)?;
+    let usd = rate_data.read(Currency::USD)?;
     assert_eq!(usd.get(&date), Some(&0.7539203860072377.into()));
 
     // EUR multiplies the pair: (1 / 1.3264) * 1.133
-    let eur = rate_data.rates(Currency::EUR)?;
+    let eur = rate_data.read(Currency::EUR)?;
     assert_eq!(eur.get(&date), Some(&0.8541917973462003.into()));
 
     // CAD divides the pair: (1 / 1.3264) / 1.4233
-    let cad = rate_data.rates(Currency::CAD)?;
+    let cad = rate_data.read(Currency::CAD)?;
     assert_eq!(cad.get(&date), Some(&0.529698858994757.into()));
 
     // every currency is read out to the same last date

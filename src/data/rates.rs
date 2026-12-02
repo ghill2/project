@@ -26,15 +26,15 @@ impl RateData {
         Self(path)
     }
 
-    #[pyo3(name = "rates")]
-    pub fn rates_frame(&self, currency: Currency) -> anyhow::Result<Py<PyAny>> {
-        Ok(self.rates(currency)?.into_dataframe()?)
+    #[pyo3(name = "read")]
+    pub fn read_frame(&self, currency: Currency) -> anyhow::Result<Py<PyAny>> {
+        Ok(self.read(currency)?.into_dataframe()?)
     }
 
     pub fn edge(&self) -> anyhow::Result<NaiveDate> {
         let mut edge = None;
         for currency in Currency::iter().filter(|c| *c != Currency::GBP) {
-            let last = self.rates(currency)?.keys().next_back().copied();
+            let last = self.read(currency)?.keys().next_back().copied();
             edge = edge.max(last);
         }
         edge.ok_or_else(|| anyhow::anyhow!("no portara xrate data found"))
@@ -42,7 +42,7 @@ impl RateData {
 }
 
 impl RateData {
-    pub fn rates(
+    pub fn read(
         &self,
         currency: Currency,
     ) -> anyhow::Result<BTreeMap<NaiveDate, ValidFloat>> {
@@ -64,7 +64,7 @@ impl RateData {
             Currency::MYR => "IUSDMYR",
             Currency::GBP => unreachable!(),
         };
-        let quote_to_usd = self.read(quote_pair)?;
+        let quote_to_usd = self.read_pair(quote_pair)?;
 
         if currency == Currency::USD {
             return Ok(quote_to_usd
@@ -73,7 +73,7 @@ impl RateData {
                 .collect());
         }
 
-        let usd_to_gbp = self.read("IGBPUSD")?;
+        let usd_to_gbp = self.read_pair("IGBPUSD")?;
 
         let mut rates = BTreeMap::new();
         for (date, quote_price) in quote_to_usd {
@@ -90,7 +90,7 @@ impl RateData {
         Ok(rates)
     }
 
-    fn read(
+    fn read_pair(
         &self,
         pair: &str,
     ) -> anyhow::Result<BTreeMap<NaiveDate, ValidFloat>> {

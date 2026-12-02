@@ -71,7 +71,7 @@ impl Aggregator {
         let rates = if instrument.quote_currency == Currency::GBP {
             BTreeMap::new()
         } else {
-            rate_data.rates(instrument.quote_currency)?
+            rate_data.read(instrument.quote_currency)?
         };
 
         let instrument_id = instrument.id;
