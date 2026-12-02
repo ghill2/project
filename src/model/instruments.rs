@@ -4,6 +4,7 @@ use std::str::FromStr;
 use std::sync::LazyLock;
 
 use crate::model::currency::Currency;
+use crate::model::hold_cycle::HoldCycle;
 use crate::model::instrument::Instrument;
 use crate::model::instrument_id::InstrumentId;
 use crate::model::letter_month::LetterMonth;
@@ -12,6 +13,35 @@ use crate::model::valid_float::ValidFloat;
 
 pub static INSTRUMENTS: LazyLock<BTreeMap<InstrumentId, Instrument>> =
     LazyLock::new(|| instruments().into_iter().map(|i| (i.id, i)).collect());
+
+fn instrument(
+    description: &str,
+    id: InstrumentId,
+    quote_currency: Currency,
+    multiplier: f64,
+    commission: f64,
+    margin: f64,
+    cycle: &str,
+    roll_offset: u16,
+    start_month: &str,
+) -> Instrument {
+    Instrument {
+        description: description.to_string(),
+        id,
+        quote_currency,
+        multiplier: ValidFloat::new(multiplier),
+        commission: ValidFloat::new(commission),
+        margin: ValidFloat::new(margin),
+        hold_cycle: HoldCycle::new(
+            cycle
+                .chars()
+                .map(|c| LetterMonth::try_from(c).unwrap())
+                .collect(),
+        ),
+        roll_offset,
+        start_month: ContractMonth::from_str(start_month).unwrap(),
+    }
+}
 
 fn instruments() -> Vec<Instrument> {
     vec![
@@ -1292,31 +1322,4 @@ fn instruments() -> Vec<Instrument> {
             "2019G",
         ),
     ]
-}
-
-fn instrument(
-    description: &str,
-    id: InstrumentId,
-    quote_currency: Currency,
-    multiplier: f64,
-    commission: f64,
-    margin: f64,
-    cycle: &str,
-    roll_offset: u16,
-    start_month: &str,
-) -> Instrument {
-    Instrument {
-        description: description.to_string(),
-        id,
-        quote_currency,
-        multiplier: ValidFloat::new(multiplier),
-        commission: ValidFloat::new(commission),
-        margin: ValidFloat::new(margin),
-        hold_cycle: cycle
-            .chars()
-            .map(|c| LetterMonth::try_from(c).unwrap())
-            .collect(),
-        roll_offset,
-        start_month: ContractMonth::from_str(start_month).unwrap(),
-    }
 }

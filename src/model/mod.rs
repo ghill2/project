@@ -1,5 +1,6 @@
 pub mod currency;
-pub mod cycle;
+pub mod roll_cycle;
+pub mod hold_cycle;
 pub mod instrument;
 pub mod instrument_id;
 pub mod instruments;

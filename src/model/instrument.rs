@@ -6,6 +6,7 @@ use serde::Deserialize;
 use serde::Serialize;
 
 use crate::model::currency::Currency;
+use crate::model::hold_cycle::HoldCycle;
 use crate::model::instrument_id::InstrumentId;
 use crate::model::instruments::INSTRUMENTS;
 use crate::model::letter_month::LetterMonth;
@@ -21,7 +22,7 @@ pub struct Instrument {
     pub multiplier: ValidFloat,
     pub commission: ValidFloat,
     pub margin: ValidFloat,
-    pub hold_cycle: BTreeSet<LetterMonth>,
+    pub hold_cycle: HoldCycle,
     pub roll_offset: u16,
     pub start_month: ContractMonth,
 }

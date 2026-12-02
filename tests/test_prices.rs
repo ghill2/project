@@ -4,6 +4,7 @@ use chrono::NaiveDate;
 
 use project::common::data_dir;
 use project::data::prices::PriceData;
+use project::model::hold_cycle::HoldCycle;
 use project::model::instrument::Instrument;
 use project::model::instrument_id::InstrumentId;
 use project::model::letter_month::LetterMonth;
@@ -31,20 +32,14 @@ fn test_price_data() -> anyhow::Result<()> {
     assert_eq!(priced.len(), 214);
 
     // the roll cycle holds every priced month from the start month on
-    let cycle = price_data.roll_cycle(
-        InstrumentId::FVS,
-        instrument.start_month,
-        instrument.hold_cycle.clone(),
-    )?;
+    let cycle = price_data.roll_cycle(&instrument)?;
     assert!(!cycle.0.contains(&"2011Z".into())); // 2011Z is priced but before the start month
 
     // a hold cycle of H and M only keeps the march and june contracts
-    let hold_cycle = BTreeSet::from([LetterMonth::H, LetterMonth::M]);
-    let seasonal = price_data.roll_cycle(
-        InstrumentId::FVS,
-        instrument.start_month,
-        hold_cycle,
-    )?;
+    let seasonal = price_data.roll_cycle(&Instrument {
+        hold_cycle: HoldCycle::new(BTreeSet::from([LetterMonth::H, LetterMonth::M])),
+        ..instrument.clone()
+    })?;
     assert!(seasonal.0.contains(&"2026H".into()));
     assert!(!seasonal.0.contains(&"2026J".into())); // 2026J is priced but not in the hold cycle
     assert_eq!(seasonal.next(&"2026H".into()), Some("2026M".into()));

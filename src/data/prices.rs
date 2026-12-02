@@ -19,7 +19,8 @@ use simd_csv::ZeroCopyByteRecord;
 use simd_csv::ZeroCopyReaderBuilder;
 
 use crate::data::arrow::IntoPandasDataFrame;
-use crate::model::cycle::RollCycle;
+use crate::model::roll_cycle::RollCycle;
+use crate::model::instrument::Instrument;
 use crate::model::instrument_id::InstrumentId;
 use crate::model::letter_month::LetterMonth;
 use crate::model::month::ContractMonth;
@@ -127,15 +128,14 @@ impl PriceData {
 
     pub fn roll_cycle(
         &self,
-        instrument_id: InstrumentId,
-        start_month: ContractMonth,
-        hold_cycle: BTreeSet<LetterMonth>,
+        instrument: &Instrument,
     ) -> anyhow::Result<RollCycle> {
-        let priced_months = self.priced_months(instrument_id)?;
+        let priced_months = self.priced_months(instrument.id)?;
         let held_months = priced_months
             .into_iter()
             .filter(|m| {
-                *m >= start_month && hold_cycle.contains(&m.letter_month)
+                *m >= instrument.start_month
+                    && instrument.hold_cycle.contains(&m.letter_month)
             })
             .collect::<BTreeSet<_>>();
         Ok(RollCycle(held_months))

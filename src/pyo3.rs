@@ -2,13 +2,14 @@ use pyo3::prelude::*;
 
 use crate::{
     data::{
-        aggregator::Aggregator, prices::PriceData, prices::PriceFile,
+        aggregator::Aggregator,
+        prices::{PriceData, PriceFile},
         rates::RateData,
     },
     model::{
-        currency::Currency, cycle::RollCycle, instrument::Instrument,
+        currency::Currency, hold_cycle::HoldCycle, instrument::Instrument,
         instrument_id::InstrumentId, letter_month::LetterMonth,
-        month::ContractMonth,
+        month::ContractMonth, roll_cycle::RollCycle,
     },
 };
 
@@ -17,7 +18,6 @@ fn version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
 
-/// the `project.rust` extension module, registered by maturin at import time
 #[pymodule]
 fn rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(version, m)?)?;
@@ -28,6 +28,7 @@ fn rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<RateData>()?;
     m.add_class::<PriceFile>()?;
     m.add_class::<RollCycle>()?;
+    m.add_class::<HoldCycle>()?;
     m.add_class::<ContractMonth>()?;
     m.add_class::<LetterMonth>()?;
     m.add_class::<Currency>()?;

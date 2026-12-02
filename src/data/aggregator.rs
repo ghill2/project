@@ -16,7 +16,7 @@ use crate::data::arrow::IntoPandasDataFrame;
 use crate::data::prices::{Price, PriceData};
 use crate::data::rates::RateData;
 use crate::model::currency::Currency;
-use crate::model::cycle::RollCycle;
+use crate::model::roll_cycle::RollCycle;
 use crate::model::instrument::Instrument;
 use crate::model::instrument_id::InstrumentId;
 use crate::model::month::ContractMonth;
@@ -78,11 +78,7 @@ impl Aggregator {
         let start_month = instrument.start_month;
         let prices = price_data.read(instrument_id)?;
 
-        let roll_cycle = price_data.roll_cycle(
-            instrument_id,
-            start_month,
-            instrument.hold_cycle.clone(),
-        )?;
+        let roll_cycle = price_data.roll_cycle(&instrument)?;
 
         let rate_edge = rate_data.edge()?;
         let price_edge = prices
