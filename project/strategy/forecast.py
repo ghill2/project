@@ -6,12 +6,19 @@ from project.rust import InstrumentId
 class Forecast:
     def __init__(self, params: dict | None = None):
         self.params = dict(params or {})
+    
+    def calculate(self, df: pd.DataFrame) -> pd.Series:
+        assert isinstance(df, pd.DataFrame)
+        forecasts: pd.Series = self._calculate(df)
+        assert isinstance(forecasts, pd.Series)
+        assert forecasts.index.equals(df.index)
+        return forecasts.rename("forecast")
 
-    def calculate(self, frame: pd.DataFrame) -> pd.Series:
+    def _calculate(self, frame: pd.DataFrame) -> pd.Series:
         raise NotImplementedError
     
 class Momentum(Forecast):
-    def calculate(self, frame: pd.DataFrame) -> pd.Series:
+    def _calculate(self, frame: pd.DataFrame) -> pd.Series:
         price: pd.Series = frame["adjusted_settle"]
         
         fast_span = int(self.params.get("fast", 32))
@@ -26,7 +33,7 @@ class Momentum(Forecast):
 
 
 class MeanReversion(Forecast):
-    def calculate(self, frame: pd.DataFrame) -> pd.Series:
+    def _calculate(self, frame: pd.DataFrame) -> pd.Series:
         price: pd.Series = frame["adjusted_settle"]
         
         span: int = int(self.params.get("span", 32))
@@ -35,14 +42,6 @@ class MeanReversion(Forecast):
         vol_span: int = int(self.params.get("vol_span", 64))
         volatility = price.diff().ewm(span=vol_span).std()
         return -(price - mean) / volatility
-
-def calculate_forecast(forecast: Forecast, df: pd.DataFrame) -> pd.Series:
-    assert isinstance(forecast, Forecast)
-    assert isinstance(df, pd.DataFrame)
-    forecasts: pd.Series = forecast.calculate(df)
-    assert isinstance(forecasts, pd.Series)
-    assert forecasts.index.equals(df.index)
-    return forecasts.rename("forecast")
     
 def apply_forecast_scalar(forecasts: dict[InstrumentId, pd.Series]) -> dict[InstrumentId, pd.Series]:
     """

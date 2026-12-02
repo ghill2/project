@@ -7,10 +7,10 @@ from pathlib import Path
 
 from project.strategy.forecast import Forecast
 from project.strategy.forecast import calculate_forecast
-from project.strategy.position import PositionEngine
-from project.strategy.position import PositionSizer
-from project.strategy.portfolio import PortfolioEngine
-from project.strategy.portfolio import Portfolio
+from project.strategy.sizer import PositionEngine
+from project.strategy.sizer import PositionSizer
+from project.strategy.weighter import PortfolioEngine
+from project.strategy.weighter import Weighter
 from project.strategy.stats import portfolio_stats
 from project.strategy.forecast import apply_forecast_scalar
 
@@ -26,7 +26,7 @@ def run_pipeline(
     iids: set[InstrumentId],
     forecast: Forecast,
     sizer: PositionSizer,
-    portfolio: Portfolio,
+    portfolio: Weighter,
     write: Path,
     vol_target: float = 0.30,
     capital: float = 50_000_000.0,
@@ -35,7 +35,7 @@ def run_pipeline(
     assert isinstance(iids, set)
     assert isinstance(forecast, Forecast)
     assert isinstance(sizer, PositionSizer)
-    assert isinstance(portfolio, Portfolio)
+    assert isinstance(portfolio, Weighter)
     assert isinstance(write, Path)
     assert isinstance(vol_target, float)
     assert isinstance(capital, float)
@@ -48,10 +48,7 @@ def run_pipeline(
         print(f"processing {type(Aggregator).__name__} {iid}...")
         instrument = Instrument.get(iid)
         aggregator = Aggregator(instrument, data_path)
-        df: pd.DataFrame = aggregator.run()
-        df["multiplier"] = instrument.multiplier
-        df["commission"] = instrument.commission
-        dfs[iid.as_str()] = df
+        dfs[iid.as_str()] = aggregator.run()
     
     # calculate the forecast for every instrument
     forecasts: dict[InstrumentId, pd.Series] = {}
@@ -59,7 +56,7 @@ def run_pipeline(
         print(f"forecasting {iid}...")
         instrument = Instrument.get(iid)
         df: pd.DataFrame = dfs[iid.as_str()]
-        forecasts[iid] = calculate_forecast(forecast, df)
+        forecasts[iid] = forecast.calculate(df)
     
     # apply the forecast scalar
     forecasts = apply_forecast_scalar(forecasts)
@@ -67,21 +64,13 @@ def run_pipeline(
         dfs[iid.as_str()]["forecast"] = series
     
     # calculate the position size of every instrument based on the instrument's volatility
+    positions: dict[InstrumentId, pd.Series] = {}
     for iid in iids:
         instrument = Instrument.get(iid)
         df: pd.DataFrame = dfs[iid.as_str()]
         
         # calculate the position size
-        df["strategy_position"] = PositionEngine.calculate(sizer, df)
-        
-        # calculate the pnl of the strategy (Rob Carver calls this subsystem position)
-        df["strategy_pnl"] = _calculate_pnl(
-            df["held_month"],
-            df["strategy_position"],
-            df["adjusted_settle"],
-            df["rate"],
-            instrument.multiplier,
-        )
+        positions[iid] = PositionEngine.calculate(sizer, df)
     
     # construct the portfolio weighting
     strategy_pnl_matrix = pd.DataFrame(
@@ -167,35 +156,3 @@ def run_pipeline(
     with open(write / "stats.json", "w") as f:
         json.dump(stats, f, indent=4, default=str)
     return stats
-
-def _calculate_trades(
-    month: pd.Series,
-    position: pd.Series,
-) -> pd.Series:
-    roll = month != month.shift(1)
-    trades = position.diff().abs()
-    return trades.mask(
-        roll,
-        position.abs() + position.shift(1).abs().fillna(0.0),
-    )
-
-    
-def _calculate_pnl(
-    month: pd.Series,
-    position: pd.Series,
-    adjusted_settle: pd.Series,
-    rates: pd.Series,
-    multiplier: float,
-) -> pd.Series:
-    assert isinstance(month, pd.Series)
-    assert isinstance(position, pd.Series)
-    assert isinstance(adjusted_settle, pd.Series)
-    assert isinstance(rates, pd.Series)
-    assert isinstance(multiplier, float)
-    assert multiplier >= 0.0    
-    return (
-        position.shift(1)
-        * adjusted_settle.diff()
-        * multiplier
-        * rates
-    )    

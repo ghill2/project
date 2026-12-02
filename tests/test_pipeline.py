@@ -8,8 +8,8 @@ from project.backtest.pipeline import _calculate_pnl
 from project.backtest.pipeline import _calculate_trades
 from project.backtest.pipeline import run_pipeline
 from project.strategy.forecast import Momentum
-from project.strategy.portfolio import EqualWeighted
-from project.strategy.position import VolatilitySizer
+from project.strategy.weighter import EqualWeighted
+from project.strategy.sizer import VolatilitySizer
 from project.globals import data_path
 
 from project.rust import InstrumentId

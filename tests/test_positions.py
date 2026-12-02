@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-from project.strategy.position import VolatilitySizer
+from project.strategy.sizer import VolatilitySizer
 
 def test_volatility_sizer():
     """

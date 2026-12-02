@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from project.strategy.portfolio import EqualWeighted
+from project.strategy.weighter import EqualWeighted
 
 def test_equally_weighted_portfolio():
     """
