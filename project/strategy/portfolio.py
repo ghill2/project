@@ -149,7 +149,7 @@ class Portfolio:
             aggregations["adjusted_settle"],
             aggregations["rate"],            
             self.instruments[iid].multiplier,
-        ) - self.costs(iid)
+        )
         
     @lru_cache(maxsize=None)
     def net_instrument_pnl(self, iid: InstrumentId) -> pd.Series:
