@@ -34,7 +34,7 @@ class Portfolio:
         assert volatility_target >= 0.0 and volatility_target <= 1.0
         assert capital > 0.0
         self.instruments: dict[InstrumentId, Instrument] = {i.id: i for i in instruments}
-        self.iids: list[InstrumentId] = [i.id for i in instruments]
+        self.iids: list[InstrumentId] = sorted([i.id for i in instruments])
         self.forecast = forecast
         self.sizer = sizer
         self.weighter = weighter
