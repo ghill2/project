@@ -4,9 +4,9 @@ from pathlib import Path
 import pandas as pd
 from pandas.testing import assert_series_equal
 
-from project.backtest.pipeline import _calculate_pnl
-from project.backtest.pipeline import _calculate_trades
-from project.backtest.pipeline import run_pipeline
+from project.backtest.backtest import _calculate_pnl
+from project.backtest.backtest import _calculate_trades
+from project.backtest.backtest import run_backtest
 from project.strategy.forecast import Momentum
 from project.strategy.weighter import EqualWeighted
 from project.strategy.sizer import VolatilitySizer
@@ -62,7 +62,7 @@ def test_pipeline_golden():
     """
     tmp = Path(tempfile.mkdtemp())
     
-    run_pipeline(
+    run_backtest(
         data_path=data_path(),
         iids={InstrumentId.FVS, InstrumentId.CLA, InstrumentId.CB},
         forecast=Momentum(),

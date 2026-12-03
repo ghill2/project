@@ -31,7 +31,10 @@ class Portfolio:
         assert isinstance(weighter, Weighter)
         assert isinstance(capital, float)
         assert isinstance(volatility_target, float)
+        assert volatility_target >= 0.0 and volatility_target <= 1.0
+        assert capital > 0.0
         self.instruments: dict[InstrumentId, Instrument] = {i.id: i for i in instruments}
+        self.iids: list[InstrumentId] = [i.id for i in instruments]
         self.forecast = forecast
         self.sizer = sizer
         self.weighter = weighter
@@ -55,7 +58,7 @@ class Portfolio:
     @lru_cache(maxsize=None)
     def raw_forecast_matrix(self) -> pd.DataFrame:
         forecasts: dict[InstrumentId, pd.Series] = {}
-        for iid in self.instruments.keys():
+        for iid in self.iids:
             forecasts[iid] = self.raw_forecast(iid)
         return pd.DataFrame(forecasts).dropna(how="all")
     
@@ -97,7 +100,7 @@ class Portfolio:
     @lru_cache(maxsize=None)
     def subsystem_pnl_matrix(self) -> pd.DataFrame:
         return pd.DataFrame(
-            {iid.as_str(): self.gross_subsystem_pnl(iid) for iid in self.instruments.keys()}
+            {iid.as_str(): self.gross_subsystem_pnl(iid) for iid in self.iids}
         ).dropna(how="all")
     
     @lru_cache(maxsize=None)
@@ -138,7 +141,7 @@ class Portfolio:
         )
     
     @lru_cache(maxsize=None)
-    def net_instrument_pnl(self, iid: InstrumentId) -> pd.Series:
+    def gross_instrument_pnl(self, iid: InstrumentId) -> pd.Series:
         aggregations: pd.DataFrame = self.aggregation(iid)
         return calculate_pnl(
             aggregations["held_month"],
@@ -147,6 +150,10 @@ class Portfolio:
             aggregations["rate"],            
             self.instruments[iid].multiplier,
         ) - self.costs(iid)
+        
+    @lru_cache(maxsize=None)
+    def net_instrument_pnl(self, iid: InstrumentId) -> pd.Series:
+        return self.gross_instrument_pnl(iid) - self.costs(iid)
     
     @lru_cache(maxsize=None)
     def turnover(self, iid: InstrumentId) -> pd.Series:
@@ -157,6 +164,24 @@ class Portfolio:
             * self.instruments[iid].multiplier
             * aggregations["rate"]
         )
+    
+    @lru_cache(maxsize=None)
+    def net_instrument_pnl_matrix(self) -> pd.DataFrame:
+        return pd.DataFrame(
+            {iid.as_str(): self.net_instrument_pnl(iid) for iid in self.iids}
+        ).dropna(how="all")
+        
+    @lru_cache(maxsize=None)
+    def cost_matrix(self) -> pd.DataFrame:
+        return pd.DataFrame(
+            {iid.as_str(): self.costs(iid) for iid in self.iids}
+        ).dropna(how="all")
+    
+    @lru_cache(maxsize=None)
+    def turnover_matrix(self) -> pd.DataFrame:
+        return pd.DataFrame(
+            {iid.as_str(): self.turnover(iid) for iid in self.iids}
+        ).dropna(how="all")
     
     @lru_cache(maxsize=None)
     def results_dataframe(self, iid: InstrumentId) -> pd.DataFrame:
@@ -173,4 +198,22 @@ class Portfolio:
         df["net_instrument_pnl"] = self.net_instrument_pnl(iid)
         df["turnover"] = self.turnover(iid)
         return df
+    
+    def export(self, dir: Path) -> None:
+        dir.mkdir(parents=True, exist_ok=True)
         
+        events = pd.concat(
+            [self.aggregation(iid).reset_index() for iid in self.iids],
+            ignore_index=True,
+        )
+        events.to_parquet(dir / "events.parquet")
+        
+        for iid in self.iids:
+            results: pd.DataFrame = self.results_dataframe(iid)
+            results.to_csv(dir / f"{iid}.csv")
+        
+        self.turnover_matrix().to_csv(dir / "turnover_matrix.csv")
+        self.cost_matrix().to_csv(dir / "cost_matrix.csv")
+        self.net_instrument_pnl_matrix().to_csv(dir / "net_instrument_pnl_matrix.csv")
+        self.subsystem_pnl_matrix().to_csv(dir / "subsystem_pnl_matrix.csv")
+        self.raw_forecast_matrix().to_csv(dir / "raw_forecast_matrix.csv")

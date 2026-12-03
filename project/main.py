@@ -88,7 +88,7 @@ if __name__ == "__main__":
     
     ################################################################################################    
     # Portfolio
-    
+    from pathlib import Path
     from project.rust import Instrument
     from project.rust import InstrumentId
     from project.rust import Aggregator
@@ -121,6 +121,16 @@ if __name__ == "__main__":
     print(portfolio.rounded_position(iid).head())
     print(portfolio.trades(iid).head())
     print(portfolio.costs(iid).head())
+    print(portfolio.gross_instrument_pnl(iid).head())
     print(portfolio.net_instrument_pnl(iid).head())
     print(portfolio.turnover(iid).head())
     print(portfolio.results_dataframe(iid).head())
+    portfolio.export(Path("/Users/g1/Desktop/advisor"))
+    
+    ################################################################################################    
+    # Backtest
+    from project.backtest.backtest import Backtest
+    
+    backtest = Backtest(portfolio)
+    backtest.run()
+    backtest.export(Path("/Users/g1/Desktop/advisor"))
