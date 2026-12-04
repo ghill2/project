@@ -11,6 +11,7 @@ use chrono::NaiveDate;
 use derive_more::Display;
 use pyo3::Py;
 use pyo3::PyAny;
+use pyo3::PyTypeInfo;
 use pyo3::pyclass;
 use pyo3::pymethods;
 use serde::Deserialize;
@@ -19,11 +20,11 @@ use simd_csv::ZeroCopyByteRecord;
 use simd_csv::ZeroCopyReaderBuilder;
 
 use crate::data::arrow::IntoPandasDataFrame;
-use crate::model::roll_cycle::RollCycle;
 use crate::model::instrument::Instrument;
 use crate::model::instrument_id::InstrumentId;
 use crate::model::letter_month::LetterMonth;
 use crate::model::month::ContractMonth;
+use crate::model::roll_cycle::RollCycle;
 use crate::model::valid_float::ValidFloat;
 
 #[derive(
@@ -123,6 +124,7 @@ impl PriceData {
                 dir.display()
             );
         }
+        
         Ok(files)
     }
 
@@ -159,7 +161,7 @@ impl PriceData {
 
 #[pyclass(module = "project.rust", frozen, eq, hash, get_all, str, ord)]
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Display)]
-#[display("PriceFile({instrument_id} {month} {})", path.display())]
+#[display("{instrument_id} {month} {}", path.display())]
 pub struct PriceFile {
     instrument_id: InstrumentId,
     month: ContractMonth,
@@ -173,6 +175,10 @@ impl PriceFile {
         let mut rows: Vec<Price> = self.read()?.into_values().collect();
         rows.sort();
         Ok(rows.into_dataframe()?)
+    }
+
+    pub fn __repr__(&self) -> String {
+        format!("{}({})", <Self as PyTypeInfo>::NAME, self)
     }
 }
 

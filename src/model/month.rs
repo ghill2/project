@@ -1,11 +1,12 @@
+use derive_more::Display;
+use pyo3::PyTypeInfo;
+use pyo3::pyclass;
+use pyo3::pymethods;
 use std::cmp::Ord;
 use std::cmp::Ordering;
 use std::cmp::PartialOrd;
 use std::fmt;
 use std::str::FromStr;
-
-use pyo3::pyclass;
-use pyo3::pymethods;
 
 use crate::impl_serde_as_str;
 use crate::model::letter_month::LetterMonth;
@@ -20,7 +21,8 @@ use crate::model::letter_month::LetterMonth;
     str,
     ord
 )]
-#[derive(PartialEq, Eq, Hash, Clone, Copy)]
+#[derive(PartialEq, Eq, Hash, Clone, Copy, Display)]
+#[display("{year}{letter_month}")]
 pub struct ContractMonth {
     pub year: u16,
     pub letter_month: LetterMonth,
@@ -32,6 +34,10 @@ impl ContractMonth {
     #[new]
     pub fn new(value: &str) -> anyhow::Result<Self> {
         Ok(Self::from_str(value)?)
+    }
+
+    pub fn __repr__(&self) -> String {
+        format!("{}({})", <Self as PyTypeInfo>::NAME, self)
     }
 }
 
@@ -62,12 +68,6 @@ impl FromStr for ContractMonth {
 impl From<&str> for ContractMonth {
     fn from(value: &str) -> Self {
         Self::from_str(value).expect("valid contract month")
-    }
-}
-
-impl fmt::Display for ContractMonth {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{}{}", self.year, self.letter_month)
     }
 }
 

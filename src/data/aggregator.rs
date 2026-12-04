@@ -16,10 +16,10 @@ use crate::data::arrow::IntoPandasDataFrame;
 use crate::data::prices::{Price, PriceData};
 use crate::data::rates::RateData;
 use crate::model::currency::Currency;
-use crate::model::roll_cycle::RollCycle;
 use crate::model::instrument::Instrument;
 use crate::model::instrument_id::InstrumentId;
 use crate::model::month::ContractMonth;
+use crate::model::roll_cycle::RollCycle;
 use crate::model::valid_float::ValidFloat;
 
 #[derive(

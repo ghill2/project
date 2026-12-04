@@ -1,5 +1,6 @@
 use num_enum::IntoPrimitive;
 use num_enum::TryFromPrimitive;
+use pyo3::PyTypeInfo;
 use pyo3::pyclass;
 use pyo3::pymethods;
 use serde::Deserialize;
@@ -162,5 +163,9 @@ impl InstrumentId {
     #[staticmethod]
     pub fn all() -> Vec<InstrumentId> {
         Self::iter().collect()
+    }
+
+    pub fn __repr__(&self) -> String {
+        format!("{}({})", <Self as PyTypeInfo>::NAME, self)
     }
 }

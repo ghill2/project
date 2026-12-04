@@ -1,8 +1,10 @@
 use crate::model::letter_month::LetterMonth;
+use anyhow::Context;
 use derive_more::Display;
 use pyo3::Py;
 use pyo3::PyAny;
 use pyo3::PyResult;
+use pyo3::PyTypeInfo;
 use pyo3::Python;
 use pyo3::pyclass;
 use pyo3::pymethods;
@@ -21,15 +23,33 @@ pub struct HoldCycle(BTreeSet<LetterMonth>);
 impl HoldCycle {
     #[new]
     pub fn new(letters: BTreeSet<LetterMonth>) -> Self {
+        assert!(letters.len() > 0);
         Self(letters)
     }
 
-    pub fn next(&self, current: &LetterMonth) -> Option<LetterMonth> {
-        self.0.range(current..).nth(1).copied()
+    pub fn __repr__(&self) -> String {
+        format!("{}({})", <Self as PyTypeInfo>::NAME, self)
     }
 
-    pub fn previous(&self, current: &LetterMonth) -> Option<LetterMonth> {
-        self.0.range(..current).next_back().copied()
+    pub fn next(&self, current: &LetterMonth) -> anyhow::Result<LetterMonth> {
+        self.0
+            .range(*current..)
+            .copied()
+            .find(|month| month > current)
+            .or_else(|| self.0.first().copied())
+            .context("hold cycle is empty")
+    }
+
+    pub fn previous(
+        &self,
+        current: &LetterMonth,
+    ) -> anyhow::Result<LetterMonth> {
+        self.0
+            .range(..*current)
+            .next_back()
+            .or_else(|| self.0.last())
+            .copied()
+            .context("hold cycle is empty")
     }
 
     pub fn letters(&self) -> Vec<LetterMonth> {

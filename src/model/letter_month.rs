@@ -2,7 +2,9 @@ use std::str::FromStr;
 
 use num_enum::IntoPrimitive;
 use num_enum::TryFromPrimitive;
+use pyo3::PyTypeInfo;
 use pyo3::pyclass;
+use pyo3::pymethods;
 use strum::AsRefStr;
 use strum::Display;
 use strum::EnumIter;
@@ -11,7 +13,7 @@ use variant_count::VariantCount;
 
 use crate::impl_serde_as_str;
 
-#[pyclass(module = "project.rust", from_py_object, frozen, eq, hash, ord)]
+#[pyclass(module = "project.rust", from_py_object, frozen, eq, hash, ord, str)]
 #[derive(
     Debug,
     Clone,
@@ -48,6 +50,13 @@ pub enum LetterMonth {
 }
 
 impl_serde_as_str!(LetterMonth);
+
+#[pymethods]
+impl LetterMonth {
+    pub fn __repr__(&self) -> String {
+        format!("{}({})", <Self as PyTypeInfo>::NAME, self)
+    }
+}
 
 impl LetterMonth {
     pub fn char(&self) -> char {

@@ -4,7 +4,9 @@ use std::str::FromStr;
 
 use num_enum::IntoPrimitive;
 use num_enum::TryFromPrimitive;
+use pyo3::PyTypeInfo;
 use pyo3::pyclass;
+use pyo3::pymethods;
 use strum::AsRefStr;
 use strum::Display;
 use strum::EnumIter;
@@ -55,5 +57,12 @@ impl_serde_as_str!(Currency);
 impl Currency {
     pub fn all() -> Vec<Currency> {
         Currency::iter().collect()
+    }
+}
+
+#[pymethods]
+impl Currency {
+    pub fn __repr__(&self) -> String {
+        format!("{}({})", <Self as PyTypeInfo>::NAME, self)
     }
 }
