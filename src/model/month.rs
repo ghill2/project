@@ -17,7 +17,8 @@ use crate::model::letter_month::LetterMonth;
     frozen,
     eq,
     hash,
-    str
+    str,
+    ord
 )]
 #[derive(PartialEq, Eq, Hash, Clone, Copy)]
 pub struct ContractMonth {

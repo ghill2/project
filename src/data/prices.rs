@@ -157,7 +157,7 @@ impl PriceData {
     }
 }
 
-#[pyclass(module = "project.rust", frozen, eq, hash, get_all, str)]
+#[pyclass(module = "project.rust", frozen, eq, hash, get_all, str, ord)]
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Display)]
 #[display("PriceFile({instrument_id} {month} {})", path.display())]
 pub struct PriceFile {
