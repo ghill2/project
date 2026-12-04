@@ -37,7 +37,10 @@ fn test_price_data() -> anyhow::Result<()> {
 
     // a hold cycle of H and M only keeps the march and june contracts
     let seasonal = price_data.roll_cycle(&Instrument {
-        hold_cycle: HoldCycle::new(BTreeSet::from([LetterMonth::H, LetterMonth::M])),
+        hold_cycle: HoldCycle::new(BTreeSet::from([
+            LetterMonth::H,
+            LetterMonth::M,
+        ])),
         ..instrument.clone()
     })?;
     assert!(seasonal.0.contains(&"2026H".into()));
