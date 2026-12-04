@@ -16,7 +16,7 @@ class Backtest:
         self.result: pd.DataFrame | None = None
         self.stats: dict | None = None
         
-    def run(self) -> None:
+    def run(self) -> dict:
         # construct the portfolio dataframe
         capital: float = self.portfolio.capital
         df = pd.DataFrame()
@@ -31,15 +31,16 @@ class Backtest:
         
         # construct the statistics
         stats: dict[str, float] = portfolio_stats(df)
-        stats["turnover"] = df["turnover"].sum()
-        stats["costs"] = df["costs"].sum()
+        stats["turnover"] = float(df["turnover"].sum())
+        stats["costs"] = float(df["costs"].sum())
         stats["start_equity"] = capital
-        stats["end_equity"] = df["equity"].iloc[-1]
+        stats["end_equity"] = float(df["equity"].iloc[-1])
         stats["vol_target"] = self.portfolio.volatility_target
         stats["instrument_ids"] = [str(iid) for iid in self.portfolio.iids]
         
         self.result = df
         self.stats = stats
+        return self.stats
     
     def export(self, dir: Path) -> None:
         if self.stats is None or self.result is None:
